@@ -1,65 +1,153 @@
-import Image from "next/image";
+"use client";
+
+import { useEffect, useState } from "react";
 
 export default function Home() {
+  const [playerX, setPlayerX] = useState(160);
+  const [items, setItems] = useState<any[]>([]);
+  const [score, setScore] = useState(0);
+  const [life, setLife] = useState(3);
+  const [gameOver, setGameOver] = useState(false);
+
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "ArrowLeft") {
+        setPlayerX((prev) => Math.max(prev - 25, 0));
+      }
+
+      if (e.key === "ArrowRight") {
+        setPlayerX((prev) => Math.min(prev + 25, 320));
+      }
+    };
+
+    window.addEventListener("keydown", handleKey);
+
+    return () => {
+      window.removeEventListener("keydown", handleKey);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (gameOver) return;
+
+    const spawn = setInterval(() => {
+      const isGood = Math.random() > 0.5;
+
+      setItems((prev) => [
+        ...prev,
+        {
+          id: Math.random(),
+          x: Math.random() * 320,
+          y: 0,
+          type: isGood ? "scroll" : "ghost",
+        },
+      ]);
+    }, 1000);
+
+    return () => clearInterval(spawn);
+  }, [gameOver]);
+
+  useEffect(() => {
+    if (gameOver) return;
+
+    const timer = setInterval(() => {
+      setItems((prev) =>
+        prev
+          .map((item) => ({
+            ...item,
+            y: item.y + 10,
+          }))
+          .filter((item) => {
+            if (
+              item.y > 500 &&
+              item.x > playerX - 40 &&
+              item.x < playerX + 40
+            ) {
+              if (item.type === "scroll") {
+                setScore((s) => s + 10);
+              } else {
+                setLife((l) => {
+                  const newLife = l - 1;
+
+                  if (newLife <= 0) {
+                    setGameOver(true);
+                  }
+
+                  return newLife;
+                });
+              }
+
+              return false;
+            }
+
+            return item.y < 600;
+          })
+      );
+    }, 80);
+
+    return () => clearInterval(timer);
+  }, [playerX, gameOver]);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <main className="min-h-screen bg-black text-white flex flex-col items-center justify-center overflow-hidden">
+
+      <h1 className="text-4xl font-bold mb-4 text-red-500">
+        🏮 百鬼夜行：符咒生存戰 👺
+      </h1>
+
+      <div className="mb-4 flex gap-6 text-xl">
+        <p>分數：{score}</p>
+        <p>生命：{life}</p>
+      </div>
+
+      <div className="relative w-[400px] h-[600px] bg-zinc-900 border-4 border-red-700 overflow-hidden rounded-xl">
+
+        {items.map((item) => (
+          <div
+            key={item.id}
+            className="absolute text-4xl"
+            style={{
+              left: item.x,
+              top: item.y,
+            }}
+          >
+            {item.type === "scroll" ? "🧧" : "👹"}
+          </div>
+        ))}
+
+        <div
+          className="absolute bottom-4 text-5xl transition-all"
+          style={{
+            left: playerX,
+          }}
+        >
+          🧙
+        </div>
+      </div>
+
+      {gameOver && (
+        <div className="mt-6 text-center">
+          <h2 className="text-3xl text-red-400 mb-2">
+            遊戲結束
+          </h2>
+
+          <p className="mb-4 text-xl">
+            最終分數：{score}
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+
+          <button
+            onClick={() => {
+              setScore(0);
+              setLife(3);
+              setItems([]);
+              setGameOver(false);
+            }}
+            className="bg-red-600 px-6 py-3 rounded-xl text-white text-lg hover:bg-red-500"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            重新開始
+          </button>
         </div>
-      </main>
-    </div>
+      )}
+    </main>
   );
 }
